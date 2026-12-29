@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Школьная жизнь</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #111522;
+    --panel: #1c2334;
+    --panel2: #252e43;
+    --text: #f2f4fa;
+    --muted: #aab4ca;
+    --accent: #9c8cff;
+    --good: #73d6a0;
+    --bad: #ff8e9e;
+  }
+  * { box-sizing: border-box }
+  body {
+    margin: 0; min-height: 100vh; padding: 24px;
+    background: radial-gradient(circle at top, #293151, var(--bg) 60%);
+    color: var(--text); font: 16px/1.55 system-ui, sans-serif;
+  }
+  main { width: min(900px, 100%); margin: auto }
+  h1, h2, p { margin-top: 0 }
+  h1 { font-size: clamp(2rem, 7vw, 4rem); margin-bottom: 4px }
+  .muted { color: var(--muted) }
+  .card {
+    background: var(--panel); border: 1px solid #39435d;
+    border-radius: 18px; padding: 22px; margin: 16px 0;
+    box-shadow: 0 12px 35px #0003;
+  }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px }
+  button, select {
+    font: inherit; color: var(--text); background: var(--panel2);
+    border: 1px solid #505d7a; border-radius: 12px; padding: 12px 15px;
+  }
+  button { cursor: pointer; text-align: left; transition: .15s }
+  button:hover { border-color: var(--accent); transform: translateY(-1px) }
+  button:disabled { opacity: .45; cursor: not-allowed; transform: none }
+  .primary { background: #6456c9; border-color: #9c8cff; text-align: center }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+  .stat { flex: 1 1 150px; background: var(--panel2); padding: 12px; border-radius: 12px }
+  .bar { height: 8px; background: #101522; border-radius: 9px; overflow: hidden; margin-top: 6px }
+  .bar i { display:block; height:100%; background: var(--accent); border-radius: inherit }
+  .story { white-space: pre-line; font-size: 1.08rem }
+  .choice { display:block; width:100%; margin:9px 0 }
+  .tag { display:inline-block; padding:4px 9px; border-radius:20px; background:#303955; margin:3px }
+  .hidden { display:none }
+  footer { color:var(--muted); font-size:.9rem; margin:20px 0 }
+</style>
+</head>
+<body>
+<main>
+  <h1>Школьная жизнь</h1>
+  <p class="muted">История о школе, семье, друзьях и выборе своего пути.</p>
+  <section id="app"></section>
+  <footer>Игра сохраняется в этом браузере. Семья — часть истории, но выбрать можно только персонажа.</footer>
+</main>
+
+<script>
+const characters = [
+  ["Ульяна", "Вспыльчивая, активная и творческая."],
+  ["Вика", "Добрая и дружелюбная; заботится о младшей сестре."],
+  ["Тимур", "Весёлый и дружный, хотя не всегда разговорчивый."],
+  ["Ксюша", "Добрая, справедливая, честная, смелая и умная."],
+  ["Андрей", "Любит смеяться и чудить; утром предпочитает тишину."],
+  ["Глеб", "В целом спокойный, но порой вспыльчивый."],
+  ["Илья", "Общительный, любит компьютер и музыку."],
+  ["Далимир", "Весёлая и дерзкая; умеет постоять за себя."],
+  ["Стеша", "С непростым характером и самостоятельным взглядом на жизнь."],
+  ["Маша", "Обычная школьница, у которой впереди много открытий."],
+  ["Максим", "Обычный парень, который постепенно находит свой путь."],
+  ["Аделина", "Добрая, смелая, весёлая и иногда стеснительная."],
+  ["Валера", "В целом спокойный, иногда вспыльчивый."],
+  ["Саша", "Добрый и доверчивый."]
+];
+const chapters = [
+  {grade:"5 класс", title:"Новая ступень", text:"Коридоры кажутся огромными, расписание — запутанным, а знакомые лица встречаются не каждый день. Первый выбор задаст тон новому учебному году."},
+  {grade:"6 класс", title:"Своя компания", text:"В классе появляются привычные компании и общие шутки. Но настоящая дружба проверяется не весёлыми переменами, а моментами, когда кому-то нужна поддержка."},
+  {grade:"7 класс", title:"На своей волне", text:"Домашние дела, уроки и собственные интересы борются за свободное время. Можно пытаться успеть всё — или честно решить, что сейчас важнее."},
+  {grade:"8–9 классы", title:"Выбор направления", text:"Учёба становится серьёзнее, а разговоры о будущем — громче. Пора понять, что получается лучше всего и какой ценой достаются успехи."},
+  {grade:"10 класс", title:"Большие решения", text:"Новые цели требуют терпения. Уважение окружающих не всегда совпадает с оценками, а отдых — не награда, а необходимая часть жизни."},
+  {grade:"11 класс", title:"Последний звонок", text:"Школьная глава подходит к концу. Впереди экзамены, прощания и выбор, который не обязан быть идеальным, чтобы стать твоим."}
+];
+const events = [
+  [
+    ["На перемене новенький ученик стоит один. Что сделать?", [["Позвать его к своей компании", [1,2,1]], ["Не вмешиваться и спокойно пройти дальше", [0,0,0]], ["Пошутить, чтобы разрядить обстановку", [0,1,-1]]]],
+    ["Перед контрольной одноклассник просит объяснить тему.", [["Помочь, даже если придётся повторить самому", [1,2,-1]], ["Предложить вместе разобрать пару задач", [1,1,0]], ["Сказать, что сейчас нужно сосредоточиться", [0,1,0]]]]
+  ],
+  [
+    ["Компания спорит, кого взять в командный проект.", [["Предложить распределить задачи честно", [1,2,0]], ["Взять всё на себя, чтобы быстрее закончить", [1,1,-2]], ["Спросить мнение того, кого не слушают", [1,2,0]]]],
+    ["Дома накопились дела, а хочется отдохнуть.", [["Сначала сделать важное, потом выделить время себе", [1,1,1]], ["Отложить всё до последнего", [0,-1,1]], ["Попросить близких спокойно разделить дела", [0,2,0]]]]
+  ],
+  [
+    ["После неудачной оценки настроение падает.", [["Разобрать ошибки и попросить объяснить непонятное", [2,1,-1]], ["Решить, что один результат ничего не определяет", [0,1,1]], ["Злиться на себя и заниматься до поздней ночи", [2,0,-2]]]],
+    ["Друг зовёт погулять перед важным школьным делом.", [["Сначала подготовиться, потом встретиться ненадолго", [1,1,1]], ["Отказаться и полностью посвятить день учёбе", [2,0,-1]], ["Пойти, а подготовку оставить на потом", [-1,1,1]]]]
+  ],
+  [
+    ["Нужно выбрать дело для общего школьного проекта.", [["Взять задачу, которая действительно интересна", [1,0,1]], ["Выбрать то, где можно помочь команде", [0,2,0]], ["Согласиться на всё, чтобы никого не расстроить", [0,1,-1]]]],
+    ["В разговоре о будущем мнения семьи и друзей расходятся.", [["Выслушать всех и записать свои варианты", [1,2,0]], ["Сразу настоять на своём", [0,-1,1]], ["Отложить решение, пока не станет понятнее", [0,0,1]]]]
+  ],
+  [
+    ["Сложная неделя: силы на исходе, дел ещё много.", [["Составить план и оставить время на сон", [1,1,2]], ["Попросить о помощи с конкретной задачей", [1,2,1]], ["Попытаться выдержать всё без отдыха", [2,0,-3]]]],
+    ["Одноклассник получает незаслуженно резкий комментарий.", [["Спокойно заступиться и перевести разговор к делу", [0,2,0]], ["Поддержать его после урока", [0,2,0]], ["Ответить резко и поссориться со всеми", [0,-2,-1]]]]
+  ],
+  [
+    ["Перед выпуском можно сосредоточиться на подготовке или на людях рядом.", [["Подготовиться и договориться о времени с близкими", [2,2,0]], ["Помочь другу, который сильно переживает", [1,2,0]], ["Отстраниться от всех и готовиться без перерывов", [2,-1,-2]]]],
+    ["В последний день хочется оставить о себе память.", [["Написать тёплые слова тем, кто был рядом", [0,2,1]], ["Поблагодарить учителей за поддержку", [1,2,0]], ["Устроить весёлое событие для всего класса", [0,1,1]]]]
+  ]
+];
+
+const app = document.getElementById("app");
+let state = JSON.parse(localStorage.getItem("schoolLifeSave") || "null");
+function save(){ localStorage.setItem("schoolLifeSave", JSON.stringify(state)); }
+function clamp(n){ return Math.max(0, Math.min(100, n)); }
+function start(){
+  state = { screen:"select", gratitude:0, selected:null, chapter:0, event:0,
+            study:50, family:50, health:70, friends:50, earned:0, natUnlocked:false };
+  render();
+}
+function menu(){
+  app.innerHTML = `<div class="card"><h2>Главное меню</h2>
+    <p>Выбери героя. Игровые персонажи — только школьники; родственники появляются лишь в сюжетных сценах.</p>
+    <div class="grid">${characters.map((c,i)=>`<button onclick="choose(${i})"><b>${c[0]}</b><br><span class="muted">${c[1]}</span></button>`).join("")}</div>
+    <div class="card"><b>Наталья Александровна</b><p>Добрая и умеет делать людям приятно. Открывается за 10 000 грамот.</p>
+    <button ${state.gratitude<10000?"disabled":""} onclick="unlockNatalia()">Открыть · 10 000 грамот</button>
+    <span class="tag">Твои грамоты: ${state.gratitude}</span></div>
+    ${state.selected!==null?`<button class="primary" onclick="continueGame()">Продолжить за ${characters[state.selected]?.[0] || "Наталью Александровну"}</button>`:""}
+    <p><button onclick="newGame()">Новая игра</button> <button onclick="clearSave()">Сбросить сохранение</button></p></div>`;
+}
+function choose(i){ state.selected=i; state.screen="play"; state.chapter=0; state.event=0; save(); render(); }
+function unlockNatalia(){
+  if(state.gratitude<10000)return;
+  state.gratitude-=10000; state.selected=100; state.screen="play"; state.chapter=0; state.event=0; save(); render();
+}
+function newGame(){
+  const g=state?.gratitude||0, unlocked=state?.natUnlocked||false;
+  state={screen:"select",gratitude:g,selected:null,chapter:0,event:0,study:50,family:50,health:70,friends:50,earned:0,natUnlocked:unlocked};
+  save(); render();
+}
+function continueGame(){ state.screen="play"; save(); render(); }
+function clearSave(){ if(confirm("Удалить сохранение и грамоты?")){localStorage.removeItem("schoolLifeSave"); state=null; render();} }
+function name(){return state.selected===100?"Наталья Александровна":characters[state.selected]?.[0]||"Герой";}
+function render(){
+  if(!state){ state={screen:"select",gratitude:0,selected:null}; }
+  if(state.screen==="select"){menu();return;}
+  if(state.screen==="ending"){ending();return;}
+  play();
+}
+function play(){
+  const ch=chapters[state.chapter];
+  const ev=events[state.chapter][state.event];
+  app.innerHTML=`<div class="card"><div class="row"><span class="tag">${ch.grade}</span><span class="tag">Глава ${state.chapter+1} из 6</span><span class="tag">Герой: ${name()}</span></div>
+  <h2>${ch.title}</h2><p class="story">${ch.text}</p>
+  <div class="row">${stat("Учёба",state.study)}${stat("Уважение в семье",state.family)}${stat("Здоровье",state.health)}${stat("Дружба",state.friends)}</div>
+  <div class="card"><h3>${ev[0]}</h3>${ev[1].map((o,i)=>`<button class="choice" onclick="pick(${i})">${o[0]}</button>`).join("")}</div>
+  <p class="muted">Заработано грамот за игру: ${state.earned} · Всего грамот: ${state.gratitude}</p>
+  <button onclick="backMenu()">В меню</button></div>`;
+}
+function stat(label,value){
+ return `<div class="stat">${label}: <b>${value}</b><div class="bar"><i style="width:${value}%"></i></div></div>`;
+}
+function pick(i){
+  const delta=events[state.chapter][state.event][1][i][1];
+  state.study=clamp(state.study+delta[0]*5);
+  state.family=clamp(state.family+delta[1]*5);
+  state.health=clamp(state.health+delta[2]*5);
+  state.friends=clamp(state.friends+(delta[1]>0?3:0)+(delta[0]<0?1:0));
+  state.event++;
+  if(state.event>=events[state.chapter].length){
+    const score=state.study+state.family+state.health+state.friends;
+    const award=Math.max(1,Math.floor(score/100));
+    state.earned+=award; state.gratitude+=award; state.chapter++; state.event=0;
+    if(state.chapter>=chapters.length){ state.screen="ending"; }
+  }
+  save(); render();
+}
+function backMenu(){state.screen="select";save();render();}
+function ending(){
+  const avg=Math.round((state.study+state.family+state.health+state.friends)/4);
+  const rank=avg>=80?"с отличием":avg>=60?"уверенно":avg>=40?"с переменным успехом":"непростым, но важным";
+  const study=state.study>=65, people=state.family+state.friends>=125, health=state.health>=55;
+  const endingId=(study?1:0)+(people?2:0)+(health?4:0)+
+    (state.study>=85?8:0)+(state.friends>=80?16:0);
+  const titles=[
+    "Новый маршрут","Время для себя","Крепкий круг","Тихая уверенность","Смелый старт",
+    "Своё дело","Друзья рядом","Впереди перемены","Заслуженная передышка","Всё только начинается",
+    "Опора семьи","Своя дорога","Знания и выбор","Не одна","На пороге мечты",
+    "Сильнее, чем казалось","Выпускной день","Новые горизонты","Свой темп","Я выбираю будущее"
+  ];
+  const title=titles[endingId%20];
+  app.innerHTML=`<div class="card"><span class="tag">Финал</span><h2>«${title}»</h2>
+    <p class="story">${name()} завершает школьный путь ${rank}. За шесть глав герой получил ${state.earned} грамот.
+    ${study?"Учёба стала сильной стороной. ":""}${people?"Рядом остались люди, которым можно доверять. ":""}${health?"Удалось не забыть и о собственном самочувствии. ":""}
+    Впереди — новый этап, и теперь его можно выбирать самому.</p>
+    <p>Итоговые показатели: учёба ${state.study}, уважение в семье ${state.family}, здоровье ${state.health}, дружба ${state.friends}.</p>
+    <button class="primary" onclick="backMenu()">В меню</button> <button onclick="newGame()">Начать заново</button></div>`;
+}
+render();
+</script>
+</body>
+</html>
